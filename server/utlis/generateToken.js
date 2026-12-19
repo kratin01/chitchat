@@ -7,9 +7,9 @@ const generateTokenAndSetCookie = (userId, res) => {
 
   res.cookie("jwt", token, {
     maxAge: 15 * 24 * 60 * 60 * 1000, //15days
-    httpOnly: true, //this will make sure that the cookie is only accessible by the client side javascript and prevent xss attack also called as cross site scripting attack
+    httpOnly: true,
     sameSite: "strict", //this will make sure that the cookie is only sent in the same site that is in the same domain
-    secure: process.env.NODE_ENV === "development" ? true : false,
+    secure: process.env.NODE_ENV === "production",
   });
 };
 

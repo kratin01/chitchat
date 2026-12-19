@@ -7,7 +7,7 @@ export const login = async (req, res) => {
     const user = await User.findOne({ username });
     const isPasswordMatch = await bycrypt.compare(
       password,
-      user.password || ""
+      user?.password || ""
     );
 
     if (!user || !isPasswordMatch) {
@@ -31,7 +31,7 @@ export const login = async (req, res) => {
 
 export const logout = async(req, res) => {
   try {
-    
+
     res.cookie("jwt","",{maxAge:0});
     res.status(200).json({message:"User logged out successfully"});
   } catch (error) {
@@ -74,9 +74,8 @@ export const signup = async (req, res) => {
     });
 
     if (newUser) {
-      //generat jwt token
-      generateTokenAndSetCookie(newUser._id, res); //this will generate a token and set it in the cookie
       await newUser.save();
+      generateTokenAndSetCookie(newUser._id, res);
 
       res.status(201).json({
         _id: newUser._id,

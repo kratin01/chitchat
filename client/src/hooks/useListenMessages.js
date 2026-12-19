@@ -11,9 +11,10 @@ const useListenMessages = () => {
 
 	useEffect(() => {
 		socket?.on("newMessage", (newMessage) => {
+			if (useConversation.getState().selectedConversation?._id !== newMessage.senderId) return;
 			newMessage.shouldShake = true;
 			const sound = new Audio(notificationSound);
-			sound.play();
+			sound.play().catch(() => {});
 			setMessages([...messages, newMessage]);
 		});
 

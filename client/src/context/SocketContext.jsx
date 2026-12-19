@@ -15,11 +15,7 @@ export const SocketContextProvider = ({ children }) => {
 
 	useEffect(() => {
 		if (authUser) {
-			const socket = io("https://chitchat-4kri.onrender.com", {
-				query: {
-					userId: authUser._id,
-				},
-			});
+			const socket = io({ withCredentials: true });
 
 			setSocket(socket);
 
@@ -28,7 +24,7 @@ export const SocketContextProvider = ({ children }) => {
 				setOnlineUsers(users);
 			});
 
-			return () => socket.close();
+			return () => { socket.close(); };
 		} else {
 			if (socket) {
 				socket.close();
