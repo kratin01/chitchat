@@ -16,17 +16,12 @@ Introducing ChitChat, your go-to real-time chat application designed to effortle
 
 ## Getting Started
 
-To begin using ChitChat, follow these steps:
+[Open ChitChat](https://chitchat-g8ts.onrender.com/)
 
-1. Clone the repository to your local machine.
-2. Install backend dependencies by running `npm install` in the `backend` directory.
-3. Install frontend dependencies by running `npm install` in the `frontend` directory.
-4. Set up your environment variables, including your MongoDB connection URI.
-5. Start the server with `npm start` in the `Root` directory.
-
-7. Open your browser and navigate to [http://localhost:3000](http://localhost:3000) to access ChitChat.
-
-Or, visit the live application [here](https://chitchat-4kri.onrender.com/).
+1. Clone the repository and open its root directory.
+2. In a local, untracked `.env`, set `MONGO_URI` for your development database and a unique `JWT_SECRET`.
+3. Run `npm ci` from the repository root. This builds the client as well.
+4. Run `npm start` and open [localhost on port 5000](http://localhost:5000/). Set `PORT` to change the port.
 
 ## Technologies Used
 
