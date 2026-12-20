@@ -1,5 +1,4 @@
 import path from "path";
-import mongoose from "mongoose";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import dotenv from "dotenv";
@@ -18,12 +17,17 @@ const PORT = process.env.PORT || 5000;
 app.use(express.json()); //this will allow us to extract the body of the request
 app.use(cookieParser()); //this will allow us to extract the cookies from the request
 
-
-
-app.get("/api/health", (_req, res) => {
-  const ready = mongoose.connection.readyState === 1;
-  res.status(ready ? 200 : 503).json({ status: ready ? "ok" : "unavailable" });
+// Keep the sign-in page available while the database wakes up.
+app.use("/api", async (_req, res, next) => {
+  try {
+    await connectToMongoDB();
+    next();
+  } catch (error) {
+    console.error("Database unavailable", error.code || error.name);
+    res.status(503).json({ error: "Chat storage is temporarily unavailable. Please retry shortly." });
+  }
 });
+app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
@@ -34,7 +38,6 @@ app.use(express.static(clientDir));
 app.get("*", (_req, res) => res.sendFile(path.join(clientDir, "index.html")));
 
 if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is required");
-await connectToMongoDB();
 server.listen(PORT, process.env.HOST || "0.0.0.0", () => {
   console.log(`Server is running on port ${PORT}`);
 });
