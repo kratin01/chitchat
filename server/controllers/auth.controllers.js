@@ -1,93 +1,45 @@
+import bcrypt from "bcryptjs";
 import User from "../models/user.models.js";
-import bycrypt from "bcryptjs";
 import generateTokenAndSetCookie from "../utlis/generateToken.js";
-export const login = async (req, res) => {
+import { ownProfile, readName, validHandle } from "../profile.js";
+
+export function signedIn(res, user, code = 200) {
+  generateTokenAndSetCookie(user._id, res);
+  res.status(code).json(ownProfile(user));
+}
+
+export async function login(req, res) {
   try {
     const { username, password } = req.body;
-    const user = await User.findOne({ username });
-    const isPasswordMatch = await bycrypt.compare(
-      password,
-      user?.password || ""
-    );
-
-    if (!user || !isPasswordMatch) {
-      return res.status(400).json({ error: "Invalid credentials" });
+    const user = typeof username === "string"
+      ? await User.findOne({ username: username.trim() }).select("+password +googleSub")
+      : null;
+    if (!user?.password || typeof password !== "string" || !await bcrypt.compare(password, user.password)) {
+      return res.status(401).json({ error: "Check your username and password, or continue with Google." });
     }
+    signedIn(res, user);
+  } catch { res.status(503).json({ error: "Sign-in is unavailable. Please try again." }); }
+}
 
-    generateTokenAndSetCookie(user._id, res);
-
-    res.status(200).json({
-      _id: user._id,
-      fullName: user.fullName,
-      username: user.username,
-      profilePic: user.profilePic,
-      message: "User logged in successfully",
-    });
-  } catch (error) {
-    console.log("error in login", error);
-    res.status(500).json({ error: "Something went wrong" });
-  }
-};
-
-export const logout = async(req, res) => {
+export async function signup(req, res) {
+  const { username, password, confirmpassword } = req.body;
+  const fullName = readName(req.body.fullName);
+  if (!fullName || !validHandle(username))
+    return res.status(400).json({ error: "Enter a name and a username of 3–30 letters, numbers, dots, dashes or underscores." });
+  if (typeof password !== "string" || password.length < 8 || Buffer.byteLength(password) > 72)
+    return res.status(400).json({ error: "Use at least 8 characters and at most 72 bytes for your password." });
+  if (password !== confirmpassword) return res.status(400).json({ error: "The passwords don’t match." });
   try {
-
-    res.cookie("jwt","",{maxAge:0});
-    res.status(200).json({message:"User logged out successfully"});
-  } catch (error) {
-    console.log("error in logout", error);
-    res.status(500).json({ error: "Something went wrong" });
+    const user = await User.create({ fullName, username, password: await bcrypt.hash(password, 11) });
+    signedIn(res, user, 201);
+  } catch (e) {
+    if (e.code === 11000) return res.status(409).json({ error: "This username is taken. Try another." });
+    res.status(503).json({ error: "Couldn’t create your account. Please retry." });
   }
-};
+}
 
-export const signup = async (req, res) => {
-  try {
-    const { fullName, username, password, confirmpassword, gender } = req.body;
-
-    if (password !== confirmpassword) {
-      return res.status(400).json({ error: "Password do not match" });
-    }
-
-    const user = await User.findOne({ username });
-
-    if (user) {
-      return res.status(400).json({ error: "User already exists" });
-    }
-
-    //Hash password
-
-    const salt = await bycrypt.genSalt(10); //this will generate a salt the higher the number the more secure the password but it will take more time
-
-    const hashPassword = await bycrypt.hash(password, salt); //this will generate a hash password
-
-    //Hashing of password is done to secure the password
-
-    const boyProfilePic = `https://avatar.iran.liara.run/public/boy?username=${username}`;
-    const girlProfilePic = `https://avatar.iran.liara.run/public/girl?username=${username}`;
-
-    const newUser = new User({
-      fullName,
-      username,
-      password: hashPassword,
-      gender,
-      profilePic: gender === "male" ? boyProfilePic : girlProfilePic,
-    });
-
-    if (newUser) {
-      await newUser.save();
-      generateTokenAndSetCookie(newUser._id, res);
-
-      res.status(201).json({
-        _id: newUser._id,
-        fullName: newUser.fullName,
-        username: newUser.username,
-        profilePic: newUser.profilePic,
-      });
-    } else {
-      res.status(400).json({ error: "invaild user data" });
-    }
-  } catch (error) {
-    console.log("error in signup", error);
-    res.status(500).json({ error: "Something went wrong" });
-  }
-};
+export function logout(_req, res) {
+  res.clearCookie("jwt", { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production" });
+  res.clearCookie("chat_nonce", { path: "/api/auth" });
+  res.json({ ok: true });
+}

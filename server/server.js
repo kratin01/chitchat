@@ -14,10 +14,20 @@ const clientDir = fileURLToPath(new URL("../client/dist/", import.meta.url));
 
 const PORT = process.env.PORT || 5000;
 
-app.use(express.json()); //this will allow us to extract the body of the request
-app.use(cookieParser()); //this will allow us to extract the cookies from the request
+app.use(express.json({ limit: "32kb" }));
+app.use(cookieParser());
+app.use("/api", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  if (req.method !== "GET" && (!req.is("application/json") || req.get("sec-fetch-site") === "cross-site"))
+    return res.status(403).json({ error: "Send this request from ChitChat." });
+  next();
+});
 
-// Keep the sign-in page available while the database wakes up.
+// A guest can open the form even while the database wakes up.
+app.get("/api/auth/me", (req, res, next) => {
+  if (!req.cookies.jwt) return res.json({ signedOut: true });
+  next();
+});
 app.use("/api", async (_req, res, next) => {
   try {
     await connectToMongoDB();

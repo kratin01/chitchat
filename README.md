@@ -1,52 +1,38 @@
-![Screenshot (242)](https://github.com/kratin01/chitchat/assets/140265041/34f79475-d22d-4066-9545-ac7de3678b01)
-
-
 # ChitChat
 
-Introducing ChitChat, your go-to real-time chat application designed to effortlessly connect users across the globe. Whether you're catching up with friends, collaborating with colleagues, or making new connections, ChitChat has you covered. With intuitive user search functionality, instant online status updates, and message timestamps, staying connected has never been easier. Our platform is crafted for seamless communication, empowering you to chat efficiently and effectively wherever you are. Say hello to ChitChat, your friendly companion for all your chatting needs.
+[Open ChitChat](https://chitchat-g8ts.onrender.com/) for one-to-one messages, online status, typing indicators and read receipts.
 
-## Features
+![A sample conversation between two fictional accounts](./docs/messages.png)
 
-- **Real-time Messaging**: Enjoy instant communication with friends and colleagues, eliminating delays in message delivery.
-- **User Authentication**: Secure authentication system safeguards user data and privacy.
-- **Private Conversations**: Engage in one-on-one private chats or create group chats to connect with multiple users simultaneously.
-- **Customizable Profiles**: Personalize your profile with avatars, usernames, and status updates.
-- **Responsive Design**: Access ChitChat seamlessly from desktops, tablets, or mobile devices.
-- **Notification System**: Stay informed with notifications for new messages and activity within your chats.
+## Sign in
 
-## Getting Started
+Use a username and password or continue with Google. First-time Google visitors choose a display name and a unique handle before the app creates an account. Sharing a Google photo is optional.
 
-[Open ChitChat](https://chitchat-g8ts.onrender.com/)
+If you already have a ChitChat account, sign in with your password first. Select your profile at the bottom of the inbox, then **Connect Google account**. This keeps your account ID and conversation history. ChitChat never merges accounts by name or email.
 
-1. Clone the repository and open its root directory.
-2. In a local, untracked `.env`, set `MONGO_URI` for your development database and a unique `JWT_SECRET`.
-3. Run `npm ci` from the repository root. This builds the client as well.
-4. Run `npm start` and open [localhost on port 5000](http://localhost:5000/). Set `PORT` to change the port.
+The profile picker offers 12 built-in characters. Older accounts get a stable local avatar. A failed photo request falls back to the same illustration.
 
-## Technologies Used
+## Messaging
 
-### Backend
-- **Express**: Minimalist web framework for Node.js.
-- **bcryptjs**: Library for hashing passwords.
-- **cookie-parser**: Middleware for parsing cookies.
-.
-- **jsonwebtoken**: Library for generating and verifying JSON Web Tokens for user authentication.
-- **mongoose**: MongoDB object modeling tool designed for asynchronous environments.
-- **socket.io**: Real-time engine for bi-directional communication between clients and the server.
+- Filter by unread or online, or search by name or username. Press Enter to open the first match.
+- Use Enter to send on desktop and Shift+Enter for a new line. On mobile the send arrow sends the message.
+- Drafts stay in memory while switching conversations. A single check means the server saved the message. A double check means the other account opened the conversation.
+- Open older messages in batches of 50. Dark mode and sound preferences are stored on this device.
 
-### Frontend
-- **React**: Frontend UI library for building dynamic user interfaces.
-- **react-dom**: React package for DOM rendering.
-- **react-hot-toast**: Toast notifications for React applications.
-- **react-icons**: Library for icons in React applications.
-- **react-router-dom**: Declarative routing for React applications.
-- **socket.io-client**: Client-side library for Socket.IO to enable real-time communication with the server.
-- **zustand**: State management library for React applications.
+## Local development
 
-## Contributing
+Use Node.js 22 and an isolated MongoDB database. Set `MONGO_URI`, a unique `JWT_SECRET` and optionally `PORT` in an untracked root `.env`. Run `npm ci` and `npm start` from the root. The install step builds the Vite client. The default server is [localhost:5000](http://localhost:5000).
 
-We welcome contributions from the community to help improve ChitChat. If you'd like to contribute, please fork the repository, make your changes, and submit a pull request. Be sure to follow the contribution guidelines outlined in the `CONTRIBUTING.md` file.
+For a separate hot-reloading client use `npm run dev --prefix client` and set `DEV_API_TARGET` if the backend uses another port. The client proxies API calls and Socket.IO to the server.
 
-## Support
+## Google Identity Services
 
-If you encounter any issues or have questions about ChitChat, please reach out to us at [kratinaggarwal8750@gmail.com](kratinaggarwal8750@gmail.com).
+The production web client ID is public. Override it with `GOOGLE_CLIENT_ID` or set the variable to an empty value to turn off Google sign-in. Never provide a client secret in frontend code. Only the production origin is enabled by default. For another deployment or development, configure your own Google web client, allow its exact JavaScript origin and build with `VITE_GOOGLE_LOCAL=true`. The popup flow requires no redirect route.
+
+The backend verifies ID token signatures, issuer, expiry and audience with Google's Node library. It checks the browser challenge and verified email, then matches the Google subject. The app uses an HttpOnly cookie for its own session.
+
+## Checks
+
+Run `npm test` for profile and sign-in behavior with simulated verified identities, `npm run lint --prefix client` for lint and `npm run build --prefix client` for the frontend. Test the provider popup on an approved HTTPS origin.
+
+The stack uses React, React Router, Socket.IO, Express and MongoDB with Mongoose. The public health route is `/api/health`.
