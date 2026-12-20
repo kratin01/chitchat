@@ -12,6 +12,14 @@ const cookie = { path: "/api/auth", httpOnly: true, sameSite: "strict" };
 export function googleConfig(req, res) {
   const clientId = googleClientId();
   if (!clientId) return res.json({ enabled: false });
+  // Avoid replacing an active browser challenge when the user opens a second tab.
+  if (req.cookies.chat_nonce) {
+    try {
+      const current = jwt.verify(req.cookies.chat_nonce, process.env.JWT_SECRET, { algorithms: ["HS256"] });
+      if (current.purpose === "chitchat-google" && current.nonce && current.exp > Date.now()/1000 + 120)
+        return res.json({ enabled: true, clientId, nonce: current.nonce });
+    } catch { /* Issue a fresh challenge when the previous one expired. */ }
+  }
   const nonce = randomBytes(24).toString("base64url");
   const challenge = jwt.sign({ nonce, purpose: "chitchat-google" }, process.env.JWT_SECRET, { expiresIn: "30m" });
   res.cookie("chat_nonce", challenge, { ...cookie, secure: process.env.NODE_ENV === "production", maxAge: 1800000 });

@@ -23,7 +23,7 @@ export default function App() {
     const expire = () => {setMe(null);toast.error("Your session ended. Sign in again.",{id:"expired"});};
     const channel = typeof BroadcastChannel === "function" && new BroadcastChannel("chitchat-session");
     sessions.current = channel;
-    if (channel) channel.onmessage = () => {setMe(undefined);setAttempt(a=>a+1);};
+    if (channel) channel.onmessage = () => window.location.reload();
     window.addEventListener("chat-expired", expire);
     return () => {controller.abort();if(channel) channel.close();window.removeEventListener("chat-expired", expire);};
   }, [attempt]);
@@ -31,6 +31,7 @@ export default function App() {
   function changeAccount(value) {
     setMe(value);
     if (sessions.current) sessions.current.postMessage("refresh");
+    if (!value) window.location.replace("/login");
   }
   return <>
     <Toaster position="top-center" toastOptions={{duration:3200}}/>

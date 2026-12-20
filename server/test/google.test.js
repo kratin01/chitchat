@@ -97,3 +97,9 @@ test("public profiles exclude old avatar dependencies and private fields",()=>{
   assert.equal(user.avatar,3);
   assert.ok(!("password" in user || "googleSub" in user));
 });
+
+test("two tabs share an active challenge until sign-in", () => {
+  const {req,res,identity} = setup();
+  googleConfig(req,res);
+  assert.equal(res.data.nonce, identity.nonce);
+});

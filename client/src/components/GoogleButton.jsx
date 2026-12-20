@@ -17,6 +17,25 @@ function googleLibrary() {
   return script;
 }
 
+// The SDK has one page-wide configuration. Switching between signup and
+// login should only change the receiver and render a button in the new slot.
+let initializing;
+let receiver;
+function googleSignIn() {
+  if (!initializing) initializing = (async () => {
+    const config = await api("/auth/google");
+    if (!config.enabled) return null;
+    await googleLibrary();
+    const google = window.google.accounts.id;
+    google.initialize({
+      client_id: config.clientId, nonce: config.nonce, auto_select: false, ux_mode: "popup",
+      callback: ({credential}) => receiver?.(credential),
+    });
+    return google;
+  })().catch(error => { initializing = null; throw error; });
+  return initializing;
+}
+
 export default function GoogleButton({ onCredential, busy, link = false }) {
   const slot = useRef(null);
   const callback = useRef(onCredential);
@@ -27,20 +46,14 @@ export default function GoogleButton({ onCredential, busy, link = false }) {
   useEffect(() => {
     if (local) return;
     let mounted = true;
-    const controller = new AbortController();
+    const receive = value => callback.current(value);
     const node = slot.current;
     const timeout = setTimeout(() => { if (mounted) setState("failed"); }, 14000);
     async function mount() {
-      const config = await api("/auth/google", {signal:controller.signal});
+      const google = await googleSignIn();
       if (!mounted) return;
-      if (!config.enabled) { clearTimeout(timeout); setState("disabled"); return; }
-      await googleLibrary();
-      if (!mounted) return;
-      const google = window.google.accounts.id;
-      google.initialize({
-        client_id: config.clientId, nonce: config.nonce, auto_select: false, ux_mode: "popup",
-        callback: ({credential}) => { if (mounted) callback.current(credential); },
-      });
+      if (!google) { clearTimeout(timeout); setState("disabled"); return; }
+      receiver = receive;
       node.replaceChildren();
       google.renderButton(node, {
         theme:"outline", size:"large", type:"standard", shape:"pill",
@@ -50,7 +63,7 @@ export default function GoogleButton({ onCredential, busy, link = false }) {
       setState("ready");
     }
     mount().catch(() => { if (mounted) setState("failed"); });
-    return () => { mounted = false; clearTimeout(timeout); controller.abort(); };
+    return () => { mounted = false; clearTimeout(timeout); if (receiver === receive) receiver = null; };
   }, [attempt, link, local]);
 
   if (local) return link ? <span>Google linking is available on the live site.</span> : <a className="local-google" href={live + "/login"} target="_blank" rel="noreferrer">Use Google on the live site <FiExternalLink/></a>;

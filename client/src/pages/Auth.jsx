@@ -23,7 +23,7 @@ export default function Auth({ signup, setMe }) {
   const [pending, setPending] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [attempt, retry] = useState(0);
+  const [expired, setExpired] = useState(false);
   const creating = signup || pending;
   async function send(path, body) {
     if (busy) return;
@@ -35,7 +35,7 @@ export default function Auth({ signup, setMe }) {
       else setMe(result);
     } catch (e) {
       setError(e.message);
-      if (path === "google" && e.status === 401) { setPending(null); retry(a => a + 1); }
+      if (path === "google" && e.status === 401) { setPending(null); setExpired(true); }
     } finally { setBusy(false); }
   }
   function submit(event) {
@@ -60,7 +60,8 @@ export default function Auth({ signup, setMe }) {
         <p className="sub">{pending ? "Choose the name and username your contacts will see." :
           signup ? "Pick a username your friends can find." : "Sign in to pick up where you left off."}</p>
         {!pending && <>
-          <GoogleButton key={attempt} busy={busy} onCredential={credential => send("google", { credential })}/>
+          {expired ? <button type="button" className="link" onClick={() => window.location.reload()}>Refresh Google sign-in</button> :
+            <GoogleButton busy={busy} onCredential={credential => send("google", { credential })}/>}
           <div className="or">or {signup ? "create with a password" : "sign in with username"}</div>
         </>}
         <form onSubmit={submit} key={pending ? "google" : "password"}>

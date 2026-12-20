@@ -28,7 +28,7 @@ export default function Profile({ me, setMe, close }) {
       setMe(result);
       toast.success(credential ? "Google connected" : "Profile updated");
       if (!credential) close();
-    } catch (e) { setError(e.message); if (e.status === 401) setLinking(false); }
+    } catch (e) { setError(e.message); if (e.status === 401) setLinking("expired"); }
     finally {setBusy(false);}
   }
   return <dialog ref={node} onCancel={close} aria-labelledby="profile-title" className="profile">
@@ -47,6 +47,7 @@ export default function Profile({ me, setMe, close }) {
     </form>
     {error && <p className="error" role="alert">{error}</p>}
     <div className="connections">{me.googleLinked ? <span><FiCheck/> Google connected</span> :
+      linking === "expired" ? <button className="link" onClick={()=>window.location.reload()}>Refresh Google sign-in</button> :
       linking ? <><p>Connect Google to this profile to keep your chats when signing in with Google.</p>
         <GoogleButton link onCredential={update} busy={busy}/></> :
         <button className="link" onClick={() => setLinking(true)}>Connect Google account</button>}
